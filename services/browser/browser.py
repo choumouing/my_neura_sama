@@ -1,6 +1,8 @@
+from loguru import logger
 from selenium.webdriver import Firefox, Chrome, Keys
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.by import By
+from selenium.common.exceptions import InvalidSessionIdException, WebDriverException
 
 from services.browser.config import BrowserConfig
 from services.browser import driver
@@ -12,9 +14,21 @@ class Browser:
         self._initzr = DriverInitializer(config)
         self._driver: Firefox | Chrome | None = None
 
+    def _is_session_valid(self) -> bool:
+        """检查当前浏览器 session 是否有效"""
+        if self._driver is None:
+            return False
+        try:
+            # 尝试获取当前 URL 来检测 session 是否有效
+            _ = self._driver.current_url
+            return True
+        except (InvalidSessionIdException, WebDriverException):
+            return False
+
     @property
     def driver(self):
-        if self._driver is None:
+        if self._driver is None or not self._is_session_valid():
+            logger.info("Creating new browser driver...")
             self._driver = self._initzr.get_driver()
         return self._driver
 

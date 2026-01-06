@@ -18,8 +18,15 @@ class DriverInitializer:
         self._driver = None
 
     def find_firefox_profile_dir(self):
+        # 检查 profile_dir 是否需要自动搜索（None、"None"、空字符串、或不存在的路径）
+        need_auto_search = (
+            self._profile_dir is None or
+            self._profile_dir == "None" or
+            self._profile_dir == "" or
+            not os.path.exists(self._profile_dir)
+        )
 
-        if self._profile_dir is None or os.path.exists(self._profile_dir):
+        if need_auto_search:
             # Auto search if not set in the config
             logger.info("Searching for FireFox Profiles...")
             username = getpass.getuser()
@@ -43,9 +50,19 @@ class DriverInitializer:
         self._driver = driver
 
     def get_driver(self) -> FireFoxWebDriver | ChromeWebDriver:
-        if self._browser == "chrome":
+        # 获取枚举的实际值并转为小写进行比较
+        if hasattr(self._browser, 'value'):
+            browser_name = str(self._browser.value).lower()
+        else:
+            browser_name = str(self._browser).lower()
+
+        if browser_name == "chrome":
             raise NotImplementedError()
-        elif self._browser == "firefox":
+        elif browser_name == "firefox":
+            # 确保先查找 profile 目录
+            self.find_firefox_profile_dir()
             self.load_firefox_driver()
+        else:
+            raise ValueError(f"Unsupported browser: {self._browser}")
 
         return self._driver

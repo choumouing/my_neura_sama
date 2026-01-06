@@ -169,17 +169,41 @@ class ZerolanLiveRobot(BaseBot):
             prediction = event.prediction
             if self.playground:
                 self.playground.add_history(role="user", text=prediction.transcript, username=self.master_name)
-            if "打开浏览器" in prediction.transcript:
+            # 浏览器控制关键词（扩展匹配）
+            open_browser_keywords = [
+                "打开浏览器", "打开网页", "开浏览器", "开网页", "上网",
+                "打开火狐", "开火狐", "启动浏览器", "帮我打开浏览器",
+                "帮我上网", "我要上网", "去上网", "开个网页"
+            ]
+            close_browser_keywords = [
+                "关闭浏览器", "关浏览器", "关网页", "退出浏览器",
+                "关掉浏览器", "关掉网页", "把浏览器关了", "把网页关了",
+                "不上网了", "关了浏览器"
+            ]
+            search_keywords = [
+                "网页搜索", "搜索", "搜一下", "查一下", "帮我查",
+                "帮我搜", "帮我搜索", "搜一搜", "查一查", "上网搜",
+                "去搜", "百度一下", "搜索一下"
+            ]
+
+            transcript = prediction.transcript
+
+            if any(kw in transcript for kw in open_browser_keywords):
                 if self.browser is not None:
                     self.browser.open("https://www.bing.com")
-            elif "关闭浏览器" in prediction.transcript:
+            elif any(kw in transcript for kw in close_browser_keywords):
                 if self.browser is not None:
                     self.browser.close()
-            elif "网页搜索" in prediction.transcript:
+            elif any(kw in transcript for kw in search_keywords):
                 if self.browser is not None:
                     self.browser.move_to_search_box()
-                    text = prediction.transcript[4:]
-                    self.browser.send_keys_and_enter(text)
+                    # 提取搜索内容：移除所有搜索关键词后的文本
+                    search_text = transcript
+                    for kw in search_keywords:
+                        search_text = search_text.replace(kw, "")
+                    search_text = search_text.strip()
+                    if search_text:
+                        self.browser.send_keys_and_enter(search_text)
             elif "游戏" in prediction.transcript:
                 self.game_agent.exec_instruction(prediction.transcript)
             elif "看见" in prediction.transcript:
