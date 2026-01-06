@@ -78,7 +78,7 @@ class BaiduTTSPipeline:
             "spd": 5,
             "pit": 5,
             "vol": 5,
-            "per": 1,
+            "per": 5,
             "aue": aue
         }
         response = requests.request("POST", url, headers=headers, data=payload)
